@@ -75,6 +75,28 @@ export function isPaymentRequired(err: unknown): boolean {
   return err instanceof ApiError && (err.status === 402 || err.code === 'payment_required');
 }
 
+/** Price of one war-room attempt; amount is in the currency's minor unit (cents). */
+export interface AttemptPrice {
+  priceKey: string;
+  amount: number;
+  currency: string;
+  display: string; // e.g. "$49.00"
+}
+
+export type PaymentStatus = 'paid' | 'refunded' | 'disputed' | 'dispute_lost';
+
+/** One Stripe purchase, as returned by /payments/history. */
+export interface PaymentRecord {
+  id: string;
+  priceKey: string;
+  credits: number;
+  amountTotal: number;
+  currency: string;
+  status: PaymentStatus;
+  amountRefunded: number;
+  createdAt: string;
+}
+
 /** Explicit /auth/sync triggers. The silent session-restore sync sends none. */
 export type SyncEvent = 'signup' | 'login';
 
@@ -168,6 +190,12 @@ export const api = {
       request<{ attemptCredits: number }>(
         `/payments/confirm?session_id=${encodeURIComponent(sessionId)}`,
       ),
+
+    // Current price of one attempt, as set in Stripe (public).
+    price: () => request<AttemptPrice>('/payments/price'),
+
+    // The signed-in user's payments, newest first.
+    history: () => request<{ payments: PaymentRecord[] }>('/payments/history'),
   },
 
   settings: {
