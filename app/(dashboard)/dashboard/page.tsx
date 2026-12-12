@@ -35,6 +35,7 @@ import {
 } from '@/src/components/primitives'
 import { CampaignMap } from '@/src/components/dashboard/CampaignMap'
 import { StatTile } from '@/src/components/dashboard/StatTile'
+import { PaymentHistory } from '@/src/components/dashboard/PaymentHistory'
 import { audioManager } from '@/lib/audio/audioManager'
 import { useNarratorOnboarding } from '@/src/hooks/useNarratorOnboarding'
 import { useFeatureIntro } from '@/src/hooks/useFeatureIntro'
@@ -779,6 +780,11 @@ export default function DashboardPage() {
                   </StoneCard>
                 )}
               </div>
+            </FadeInUp>
+
+            {/* Purchases (individual founders only; hidden when there are none) */}
+            <FadeInUp delay={0.3}>
+              <PaymentHistory refreshKey={paymentNotice} />
             </FadeInUp>
           </div>
         </div>

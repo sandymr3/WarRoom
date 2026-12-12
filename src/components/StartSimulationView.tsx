@@ -6,7 +6,8 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Loader2, ChevronRight, ChevronLeft, Check, Swords, CreditCard } from 'lucide-react'
-import api, { isPaymentRequired } from '@/src/lib/api'
+import api, { isEmailNotVerified, isMfaRequired, isPaymentRequired } from '@/src/lib/api'
+import { useAttemptPrice } from '@/src/hooks/useAttemptPrice'
 import { useAuth } from '@/src/context/AuthContext'
 import { acceptTerms, hasAcceptedTerms } from '@/src/lib/terms-consent'
 import { cn } from '@/lib/utils'
@@ -66,6 +67,7 @@ export function StartSimulationView({ onClose, onCreated }: StartSimulationViewP
   const { profile } = useAuth()
   const [paymentRequired, setPaymentRequired] = useState(false)
   const [paying, setPaying] = useState(false)
+  const attemptPrice = useAttemptPrice()
   const needsPayment = paymentRequired || profile?.requiresPayment === true
 
   useEffect(() => {
@@ -148,6 +150,11 @@ export function StartSimulationView({ onClose, onCreated }: StartSimulationViewP
       const { url } = await api.payments.checkout()
       window.location.href = url
     } catch (err: unknown) {
+      // Payments can require 2FA / a verified email — send them to set it up.
+      if (isMfaRequired(err) || isEmailNotVerified(err)) {
+        window.location.href = '/settings?tab=security'
+        return
+      }
       setError(err instanceof Error ? err.message : 'Could not open checkout')
       setPaying(false)
     }
@@ -363,7 +370,7 @@ export function StartSimulationView({ onClose, onCreated }: StartSimulationViewP
 
               {needsPayment && (
                 <div className="mb-4 rounded-[3px] border border-[color:var(--color-chessboard-gold)]/40 bg-card/90 p-4 text-sm text-[color:var(--color-chessboard-smoke)]">
-                  Each war room attempt is $49 for individual founders. Pay securely through
+                  Each war room attempt is {attemptPrice} for individual founders. Pay securely through
                   Stripe, then start your simulation.
                 </div>
               )}
@@ -416,7 +423,7 @@ export function StartSimulationView({ onClose, onCreated }: StartSimulationViewP
                       paying && '[&>svg]:animate-spin',
                     )}
                   >
-                    {paying ? 'Opening checkout...' : 'Pay $49 to start'}
+                    {paying ? 'Opening checkout...' : `Pay ${attemptPrice} to start`}
                   </ChessboardCTA>
                 ) : (
                   <ChessboardCTA

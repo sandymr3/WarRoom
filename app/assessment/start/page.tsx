@@ -14,7 +14,8 @@ import {
   Swords,
   CreditCard,
 } from 'lucide-react'
-import api, { isPaymentRequired } from '@/src/lib/api'
+import api, { isEmailNotVerified, isMfaRequired, isPaymentRequired } from '@/src/lib/api'
+import { useAttemptPrice } from '@/src/hooks/useAttemptPrice'
 import { useAuth } from '@/src/context/AuthContext'
 import { acceptTerms, hasAcceptedTerms } from '@/src/lib/terms-consent'
 import { cn } from '@/lib/utils'
@@ -107,6 +108,7 @@ export default function SimulationStartPage() {
   const { profile } = useAuth()
   const [paymentRequired, setPaymentRequired] = useState(false)
   const [paying, setPaying] = useState(false)
+  const attemptPrice = useAttemptPrice()
   const needsPayment = paymentRequired || profile?.requiresPayment === true
 
   // Narrator onboarding for this phase
@@ -142,6 +144,11 @@ export default function SimulationStartPage() {
       const { url } = await api.payments.checkout()
       window.location.href = url
     } catch (err: unknown) {
+      // Payments can require 2FA / a verified email — send them to set it up.
+      if (isMfaRequired(err) || isEmailNotVerified(err)) {
+        window.location.href = '/settings?tab=security'
+        return
+      }
       setError(err instanceof Error ? err.message : 'Could not open checkout.')
       setPaying(false)
     }
@@ -561,13 +568,13 @@ export default function SimulationStartPage() {
                   onClick={handleCheckout}
                   className="w-full justify-center"
                 >
-                  {paying ? 'Opening checkout…' : 'Pay $49 to start'}
+                  {paying ? 'Opening checkout…' : `Pay ${attemptPrice} to start`}
                 </ChessboardCTA>
                 <p
                   className="text-center text-[10px] uppercase tracking-[0.18em] text-[color:var(--color-chessboard-smoke)]"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
-                  Each war room attempt is $49 for individual founders
+                  Each war room attempt is {attemptPrice} for individual founders
                 </p>
               </>
             ) : (

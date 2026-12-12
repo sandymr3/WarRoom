@@ -70,9 +70,41 @@ export class ApiError extends Error {
   }
 }
 
+/** True when the backend refused because the session lacks two-factor sign-in. */
+export function isMfaRequired(err: unknown): boolean {
+  return err instanceof ApiError && err.code === 'mfa_required';
+}
+
+/** True when the backend refused because the account email is not verified. */
+export function isEmailNotVerified(err: unknown): boolean {
+  return err instanceof ApiError && err.code === 'email_not_verified';
+}
+
 /** True when the backend refused because an individual has no paid attempts left. */
 export function isPaymentRequired(err: unknown): boolean {
   return err instanceof ApiError && (err.status === 402 || err.code === 'payment_required');
+}
+
+/** Price of one war-room attempt; amount is in the currency's minor unit (cents). */
+export interface AttemptPrice {
+  priceKey: string;
+  amount: number;
+  currency: string;
+  display: string; // e.g. "$49.00"
+}
+
+export type PaymentStatus = 'paid' | 'refunded' | 'disputed' | 'dispute_lost';
+
+/** One Stripe purchase, as returned by /payments/history. */
+export interface PaymentRecord {
+  id: string;
+  priceKey: string;
+  credits: number;
+  amountTotal: number;
+  currency: string;
+  status: PaymentStatus;
+  amountRefunded: number;
+  createdAt: string;
 }
 
 /** Explicit /auth/sync triggers. The silent session-restore sync sends none. */
@@ -152,6 +184,9 @@ export const api = {
         role: string;
         attemptCredits?: number;
         requiresPayment?: boolean;
+        emailVerified?: boolean;
+        mfaSession?: boolean;
+        mfaRequired?: boolean;
       }>('/auth/me'),
   },
 
@@ -168,6 +203,12 @@ export const api = {
       request<{ attemptCredits: number }>(
         `/payments/confirm?session_id=${encodeURIComponent(sessionId)}`,
       ),
+
+    // Current price of one attempt, as set in Stripe (public).
+    price: () => request<AttemptPrice>('/payments/price'),
+
+    // The signed-in user's payments, newest first.
+    history: () => request<{ payments: PaymentRecord[] }>('/payments/history'),
   },
 
   settings: {

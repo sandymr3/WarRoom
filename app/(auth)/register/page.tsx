@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { Check, X } from 'lucide-react'
 import api from '@/src/lib/api'
+import { useAttemptPrice } from '@/src/hooks/useAttemptPrice'
 import { useAuth } from '@/src/context/AuthContext'
 import { authErrorMessage } from '@/src/lib/firebase'
 import { cn } from '@/lib/utils'
@@ -47,6 +48,7 @@ export default function RegisterPage() {
   const [batchValid, setBatchValid] = useState<boolean | 'unreachable' | null>(null)
   const [batchName, setBatchName] = useState('')
   const [acceptedTerms, setAcceptedTerms] = useState(false)
+  const attemptPrice = useAttemptPrice()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -230,7 +232,7 @@ export default function RegisterPage() {
                     {
                       key: 'individual' as const,
                       title: 'Individual founder',
-                      hint: '$49 per war room attempt',
+                      hint: `${attemptPrice} per war room attempt`,
                     },
                   ]
                 ).map((option) => {
@@ -275,7 +277,7 @@ export default function RegisterPage() {
             {/* What choosing 'individual' actually costs you */}
             {enrolment === 'individual' && (
               <p className="text-[11px] leading-relaxed text-[color:var(--color-chessboard-smoke)]">
-                You&apos;ll run the full simulation on your own for $49 per war room
+                You&apos;ll run the full simulation on your own for {attemptPrice} per war room
                 attempt, paid securely through Stripe. Cohort rankings stay
                 empty until you join one — you can do that any time from the Rankings
                 page.
