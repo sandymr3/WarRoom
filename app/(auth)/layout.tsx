@@ -20,6 +20,9 @@ export default function AuthLayout({
           muted
           playsInline
           preload="auto"
+          // Still of the battlefield clip: shows at once while the remote video
+          // loads, and stays put if it fails.
+          poster="/assets/images/bg/register-bg.png"
         >
           <source
             src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Stone_chess_battlefield_flags_fl%E2%80%A6_202608302334%20%281%29-SRNFBsWTA12ERjKdVbMCx9852yO3fh.mp4"
