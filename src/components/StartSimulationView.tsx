@@ -6,7 +6,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Loader2, ChevronRight, ChevronLeft, Check, Swords, CreditCard } from 'lucide-react'
-import api, { isPaymentRequired } from '@/src/lib/api'
+import api, { isEmailNotVerified, isMfaRequired, isPaymentRequired } from '@/src/lib/api'
 import { useAttemptPrice } from '@/src/hooks/useAttemptPrice'
 import { useAuth } from '@/src/context/AuthContext'
 import { acceptTerms, hasAcceptedTerms } from '@/src/lib/terms-consent'
@@ -150,6 +150,11 @@ export function StartSimulationView({ onClose, onCreated }: StartSimulationViewP
       const { url } = await api.payments.checkout()
       window.location.href = url
     } catch (err: unknown) {
+      // Payments can require 2FA / a verified email — send them to set it up.
+      if (isMfaRequired(err) || isEmailNotVerified(err)) {
+        window.location.href = '/settings?tab=security'
+        return
+      }
       setError(err instanceof Error ? err.message : 'Could not open checkout')
       setPaying(false)
     }
